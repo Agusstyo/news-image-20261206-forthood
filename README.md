@@ -1,0 +1,44 @@
+# The World in One Day — Sunday 6 December 2026
+
+Entry for the make.fun **news-image-20261206** competition: the whole
+world's news for Sunday 6 December 2026 on a single 1024×1024
+newspaper front page.
+
+![make.fun competition](https://make.fun/badge/news-image-20261206.svg)
+![rank](https://make.fun/badge/news-image-20261206/Agusstyo/news-image-20261206-forthood/rank.svg)
+![reward](https://make.fun/badge/news-image-20261206/Agusstyo/news-image-20261206-forthood/reward.svg)
+
+## The page
+
+- **Lead story:** the first US military execution since 1961 — former
+  Army Maj. Nidal Hasan executed by firing squad at Fort Hood, Texas,
+  with 14 volunteers and 55 witnesses (Reuters/AP · 5 Dec).
+- **Top stories:** the Reko Diq siege ends with 8 hostages killed
+  (BLF's claim of 56 kept unverified), a Fujian tunnel fire kills 26,
+  and Iran's unverified claim of five tankers ablaze in Hormuz
+  against UKMTO's four logged incidents.
+- **35 sourced stories across all 6 continents** — Europe, Middle
+  East, Asia-Pacific, Africa, the Americas, and Oceania & Sport —
+  each with a short label carrying its key figure and a
+  `Source · date` line. Attributed and unconfirmed claims stay
+  attributed on the page: the IRGC tanker claim, the BLF death toll,
+  the Iran friendly-fire claim, the Nigeria 52+/40+ range, and the
+  Gambian pre-election poll labelled as a poll.
+- A "Sunday in Numbers" strip gathers the day's key figures: 65
+  years since the last US military execution, 26 dead in Fujian,
+  BTC $43,317, 1,146,474 Gambian voters, and 600,000+ Russian troops
+  killed per MI6.
+
+## How it is built
+
+`compose.py` renders the front page with Pillow: masthead, hero
+photograph with a serif headline band, a three-panel Top Stories
+rail, and a measured three-column grid under red section bars.
+Photo panels carry their headline on a solid band across the photo
+foot, and every story's label is at most ten words so the page stays
+legible as a 300px thumbnail — masthead, hero headline, and the
+photo panels all read clearly at that size. `main.py` (standard
+library only) validates `entry.png` against the gate limits and
+copies it to the output directory.
+
+Referral: https://make.fun/r/hh8nsv3m
