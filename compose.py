@@ -3,15 +3,16 @@
 
 Renders a 1024x1024 newspaper front page from the verified story
 slate: black masthead with a Sunday dateline strip, Fort Hood hero
-photograph with a large serif headline band, three big Top Stories
-photo panels, two rows of tall photo panels, then headline-led
-briefs in two wide columns under red section bars. Photo panels
-are 329px wide with a 90px photo and a 17pt headline band; every
-story carries a label of at most eight words with its key figure
-and a Source · date attribution, sized to stay readable when the
-page is shrunk to a 300px thumbnail. Sunday deadlines and fixtures
-are marked with a diamond. The finished page is palette-quantised
-to at most 1 MiB.
+photograph with a large serif headline band, then thirteen photo
+panels in four rows of three (the Top Stories rail plus nine story
+panels), then twenty-two briefs in two columns. Each brief is a
+bold headline line over a label line carrying its key figure and
+Source · date attribution; each photo panel carries a 17pt headline
+band on the photo foot plus a label line with its key figure and
+attribution. Type sizes are held at or above the legibility floors
+so the page still reads when shrunk to a 300px thumbnail. Sunday
+deadlines and fixtures are marked with a diamond. The finished
+page is palette-quantised to at most 1 MiB.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -48,34 +49,44 @@ def load_font(path, size):
 F_TITLE = load_font(SERIF_BOLD, 29)
 F_SUBTITLE = load_font(COND_BOLD, 11.5)
 F_SUNDAY = load_font(COND_BOLD, 13)
-F_STAND = load_font(COND_REG, 13.5)
+F_STAND = load_font(COND_REG, 13)
 F_HEROSRC = load_font(COND_REG, 10.5)
-F_SECTION = load_font(COND_BOLD, 11.5)
+F_SECTION = load_font(COND_BOLD, 11)
 F_TAG = load_font(COND_BOLD, 10)
 F_PHOTO_HEAD = load_font(COND_BOLD, 17)
 F_BRIEF_HEAD = load_font(COND_BOLD, 14)
-F_LABEL = load_font(COND_REG, 12.5)
-F_SOURCE = load_font(COND_REG, 10.5)
-F_NUMBERS = load_font(COND_BOLD, 11.5)
+F_PANEL_LABEL = load_font(COND_REG, 12)
+F_BRIEF_LABEL = load_font(COND_REG, 11.5)
+F_SOURCE = load_font(COND_REG, 10)
+F_NUMBERS = load_font(COND_BOLD, 13)
 F_FOOTER = load_font(COND_BOLD, 11)
 
-BRIEF_LH = 15
-BRIEF_PAD = 3
-PHOTO_LABEL_LH = 15
-BAR_H = 16
-BAR_GAP = 3
+# Photo panel geometry: a 79px photo block (56px of visible photo
+# over a 23px headline band) plus a 14px label line under it.
+PANEL_PHOTO_H = 79
+PANEL_BAND_H = 23
+PANEL_LABEL_H = 14
+PANEL_ROW_GAP = 2
+PANEL_ROW_H = PANEL_PHOTO_H + 1 + PANEL_LABEL_H + PANEL_ROW_GAP
 
-PHOTO_H = 114         # photo block: 90px photo + 24px headline band
-BAND_H = 24
+# Brief geometry: a 15px headline line over a 13px label line,
+# with 3px of breathing room before the next brief.
+BRIEF_HEAD_LH = 15
+BRIEF_LABEL_LH = 13
+BRIEF_GAP = 3
+BRIEF_BLOCK_H = BRIEF_HEAD_LH + BRIEF_LABEL_LH + BRIEF_GAP
+SECTION_BAR_H = 14
+SECTION_BAR_GAP = 2
+
 MAST_H = 38
 RULE_H = 2
 SUNDAY_H = 18
-HERO_VIS = 78
-HERO_BAND_H = 64
+HERO_VIS = 50
+HERO_BAND_H = 60
 HERO_H = HERO_VIS + HERO_BAND_H
-STAND_H = 18
-NUMBERS_H = 19
-FOOTER_H = 19
+STAND_H = 19
+NUMBERS_H = 20
+FOOTER_H = 18
 GRID_FLOOR = PAGE - FOOTER_H - NUMBERS_H
 
 
@@ -121,119 +132,120 @@ RAIL = [
     ("FUJIAN TUNNEL FIRE KILLS 26",
      "22 at scene, 4 hospital; fire 11:50pm",
      "CCTV/Xinhua · 5 Dec", "fujian-tunnel", 0.4, "TOP STORY"),
-    ("HORMUZ: 5 ABLAZE? UKMTO LOGS 4",
-     "Iran claim unverified; crews safe",
+    ("HORMUZ: IRAN CLAIMS 5 ABLAZE",
+     "Unverified; UKMTO logs 4 incidents",
      "Al Jazeera/UKMTO · 6 Dec", "hormuz-tanker", 0.45, "TOP STORY"),
 ]
 
-PHOTOS = [
+PANELS = [
     ("KYIV HOMES HIT AGAIN",
      "Saturday strike; fifth straight day",
      "AP · 5 Dec", "kyiv", 0.42, "EUROPE"),
     ("◆ DOHA: HORMUZ FOR 3.75% ENRICHMENT",
      "Guterres offer at 6,750-person forum",
      "Guardian/AP · 5 Dec", "doha", 0.35, "MIDDLE EAST"),
+    ("FARASAN PORT HIT BY MISSILE",
+     "No casualties; Sanaa 12 hurt, attributed",
+     "Reuters/SPA · 5 Dec", "farasan", 0.45, "MIDDLE EAST"),
     ("GAZA: 22,000 TENT CAMPS FLOODED",
      "1.4M displaced; 570+ meningitis cases",
      "WHO · 5 Dec", "gaza", 0.4, "MIDDLE EAST"),
     ("◆ GAMBIA: 1,146,474 VOTE BY MARBLE",
      "Poll: Barrow 37.9%, Darboe 24.2%",
      "Reuters · 5 Dec", "gambia", 0.45, "AFRICA"),
+    ("BITCOIN $43,317; NVIDIA PROBED",
+     "Nvidia -7.8% to $138.81; $3B+ liquidated",
+     "Finnhub/Reuters · 6 Dec", "bitcoin", 0.55, "AMERICAS"),
     ("◆ HADJAR TAKES MAIDEN F1 POLE",
      "1:23.956; champion Antonelli +0.117",
      "FIA · 5 Dec", "f1", 0.5, "OCEANIA & SPORT"),
     ("◆ CHESS GAME 10 ON SUNDAY",
      "Sindarov 5½–3½ Gukesh; 15:00 Geneva",
      "FIDE · 6 Dec", "chess", 0.42, "OCEANIA & SPORT"),
+    ("MACHADO CONVOY HIT BY STONES",
+     "Stones hit convoy; no injuries Saturday",
+     "Reuters · 5 Dec", "venezuela", 0.45, "AMERICAS"),
 ]
 
-SECTIONS = [
+# Briefs are (headline, label with key figure, "Source · date").
+BRIEF_SECTIONS = [
     ("EUROPE", [
         ("MI6: 600,000+ RUSSIANS KILLED",
          ">1.6M casualties; Russia took 0.3% yearly",
-         "AP · 5 Dec", None, 0.5),
+         "AP · 5 Dec"),
         ("MIAMI TALKS SEEK UKRAINE DEAL",
          "Witkoff, Kushner meet Dmitriev; no Kyiv–Moscow",
-         "AP/Reuters · 6 Dec", None, 0.5),
+         "AP/Reuters · 6 Dec"),
         ("SAROV BLAST KILLS FIVE",
          "Munitions blast Thu; no radiation, officials say",
-         "AP · 4 Dec", None, 0.5),
+         "AP · 4 Dec"),
         ("ITALY STRIKE STOPS TRAINS",
          "24-hour strike Friday over wages, living costs",
-         "Independent · 4 Dec", None, 0.5),
+         "Independent · 4 Dec"),
         ("CHINA FIRED SATELLITE WEAPON",
          "October test hit missile; three sources say",
-         "Reuters · 5 Dec", None, 0.5),
+         "Reuters · 5 Dec"),
     ]),
     ("MIDDLE EAST", [
-        ("MISSILE HITS FARASAN PORT",
-         "No casualties; Sanaa raids hurt 12, attributed",
-         "Reuters/SPA · 5 Dec", None, 0.5),
         ("◆ EISENKOT DEADLINE SUNDAY",
          "Mandate expires midnight; blocs 53–48–19, 61 needed",
-         "Al Jazeera · 5 Dec", None, 0.5),
+         "Al Jazeera · 5 Dec"),
         ("EIGHT KILLED IN GAZA STRIKES",
          "Hospital officials report 8 killed overnight",
-         "AP · 5 Dec", None, 0.5),
+         "AP · 5 Dec"),
         ("F-16 DOWN NEAR HORMUZ",
          "Pilot rescued; Iran claims friendly fire",
-         "CENTCOM/AP · 5 Dec", None, 0.5),
+         "CENTCOM/AP · 5 Dec"),
     ]),
     ("ASIA-PACIFIC", [
         ("SARA DUTERTE TESTIFIES",
          "Day 49 on wealth; vote tentatively Dec 17",
-         "ABS-CBN · 4 Dec", None, 0.5),
+         "ABS-CBN · 4 Dec"),
         ("INDIA HIKES RATES TO 6%",
          "5.50 to 6.00%; sixth hike, highest since 2019",
-         "RBI · 4 Dec", None, 0.5),
+         "RBI · 4 Dec"),
         ("YOON TERM CUT TO 23 YEARS",
          "Appeals court cuts 30-year drone-case term",
-         "Yonhap · 4 Dec", None, 0.5),
+         "Yonhap · 4 Dec"),
         ("SINGAPORE–MALAYSIA RETREAT",
          "13th retreat; waters deal, RTS Link 2027",
-         "PMO Singapore · 5 Dec", None, 0.5),
+         "PMO Singapore · 5 Dec"),
         ("TSMC FIFTH ARIZONA FAB BREAKS GROUND",
          "$265B; 40,000 construction, 18,000 direct jobs",
-         "Reuters · 5 Dec", None, 0.5),
+         "Reuters · 5 Dec"),
         ("ODISHA BOOTLEG LIQUOR: 15 DEAD",
          "15 dead from suspected bootleg liquor",
-         "PTI · 5 Dec", None, 0.5),
+         "PTI · 5 Dec"),
     ]),
     ("AFRICA", [
         ("CONGO EBOLA: 12,550 CASES",
          "6,209 deaths; trial vaccines Nov 30",
-         "WHO · 4 Dec", None, 0.5),
+         "WHO · 4 Dec"),
         ("NIGERIA REPRISALS KILL 52+",
          "AFP 52+, Reuters 40+; ~200 homes burned",
-         "AFP/Reuters · 4 Dec", None, 0.5),
+         "AFP/Reuters · 4 Dec"),
         ("EL FASHER EMPTIES",
          "Fewer than 70,000 remain in El Fasher",
-         "UN · 3 Dec", None, 0.5),
+         "UN · 3 Dec"),
     ]),
     ("AMERICAS", [
         ("TRUMP DEFENDS IRAN WAR",
          "First sitting president at Reagan forum; $1.5T sought",
-         "AP · 5 Dec", None, 0.5),
+         "AP · 5 Dec"),
         ("WALTZ TO PRESS SECRETARY",
          "UN ambassador becomes press secretary Jan 1",
-         "AP · 5 Dec", None, 0.5),
+         "AP · 5 Dec"),
         ("US PAYROLLS FALL 6,000",
          "-6,000 vs +90,000 expected; jobless 4.0%",
-         "BLS/AP · 5 Dec", None, 0.5),
-        ("BITCOIN $43,317; NVIDIA PROBED",
-         "Nvidia $138.81, -7.8%; $3B liquidated",
-         "Finnhub/Reuters · 6 Dec", None, 0.5),
+         "BLS/AP · 5 Dec"),
         ("BOLTON JAILED SIX MONTHS",
          "Ex-adviser: 6 months plus $2.25M fine",
-         "AP · 5 Dec", None, 0.5),
-        ("STONES THROWN AT MACHADO",
-         "No injuries; González joined pilgrimage Saturday",
-         "Reuters · 5 Dec", None, 0.5),
+         "AP · 5 Dec"),
     ]),
     ("OCEANIA & SPORT", [
         ("BOUGAINVILLE BID REJECTED 81–25",
          "PNG refused 2019 vote: 97.7% independence",
-         "Guardian/ABC · 5 Dec", None, 0.5),
+         "Guardian/ABC · 5 Dec"),
     ]),
 ]
 
@@ -246,7 +258,8 @@ SUNDAY_LINE = ("Eisenkot deadline tonight · F1 finale · Chess Game 10 · "
 NUMBERS_LINE = ("SUNDAY IN NUMBERS — 65 years · 26 Fujian dead · 8 Reko Diq hostages · "
                 "Iran claims 5 tankers, unverified · BTC $43,317 · "
                 "1,146,474 Gambian voters · 600,000+ Russian troops killed (MI6)")
-FOOTER_TEXT = ("Weekend events first reported 5–6 December 2026; "
+FOOTER_TEXT = ("Every story dated 3–6 December 2026; weekend events first reported "
+               "5–6 December. Attributed claims kept attributed. "
                "Sunday’s deadlines and fixtures marked ")
 
 
@@ -260,81 +273,64 @@ def split_diamond(head):
     return False, head
 
 
-def brief_tokens(story):
-    head, label, source, _scene, _fy = story
+def headline_width(draw, head, fnt):
+    """Rendered width of a headline, including its Sunday diamond."""
     diamond, clean = split_diamond(head)
-    tokens = []
-    if diamond:
-        tokens.append(("◆", F_BRIEF_HEAD, RED))
-    tokens += [(w, F_BRIEF_HEAD, INK) for w in clean.split()]
-    tokens.append(("—", F_LABEL, BODY))
-    tokens += [(w, F_LABEL, BODY) for w in label.split()]
-    tokens.append((source, F_SOURCE, RED))
-    return tokens
+    return draw.textlength(clean, font=fnt) + (DIAMOND_W if diamond else 0)
 
 
-def wrap_tokens(draw, tokens, max_w):
-    lines, line, width = [], [], 0.0
-    for word, fnt, color in tokens:
-        if word == "◆":
-            w = DIAMOND_W
-        else:
-            w = draw.textlength(word, font=fnt)
-        space = draw.textlength(" ", font=fnt) if line else 0.0
-        if line and width + space + w > max_w:
-            lines.append(line)
-            line, width = [(word, fnt, color, w)], w
-        else:
-            line.append((word, fnt, color, w))
-            width += space + w
-    if line:
-        lines.append(line)
-    return lines
-
-
-def brief_height(draw, story):
-    return len(wrap_tokens(draw, brief_tokens(story), BRIEF_W)) * BRIEF_LH + BRIEF_PAD
-
-
-def photo_label_width(draw, story):
-    _head, label, source, _scene, _fy, _tag = story
-    return (draw.textlength(label, font=F_LABEL)
-            + draw.textlength(" — ", font=F_LABEL)
+def label_line_width(draw, label, source, label_font):
+    """Width of a label line: label, dash, then Source · date."""
+    return (draw.textlength(label, font=label_font)
+            + draw.textlength(" — ", font=label_font)
             + draw.textlength(source, font=F_SOURCE))
 
 
-def plan_briefs(draw):
-    """Split the flattened brief list into two columns, keeping
-    reading order, so the tallest column is as short as possible."""
-    flat = [(name, s) for name, stories in SECTIONS for s in stories]
-    heights = [brief_height(draw, s) for _n, s in flat]
+def panel_rows():
+    """The twelve non-hero photo panels as four rows of three."""
+    ordered = RAIL + PANELS
+    return [ordered[i:i + 3] for i in range(0, len(ordered), 3)]
 
-    def segment(a, b):
-        total, prev = 0.0, None
-        for k in range(a, b):
-            if flat[k][0] != prev:
-                total += BAR_H + BAR_GAP
-                prev = flat[k][0]
-            total += heights[k]
-        return total
 
-    best = None
-    for i in range(1, len(flat)):
-        hs = [segment(0, i), segment(i, len(flat))]
-        if best is None or max(hs) < best[0]:
-            best = (max(hs), i, hs)
-    _mx, i, hs = best
-    seen_right = {flat[k][0] for k in range(i)}
-    cols = []
-    for a, b in [(0, i), (i, len(flat))]:
-        col, prev = [], None
-        for k in range(a, b):
-            name, s = flat[k]
-            cont = a > 0 and name in seen_right and name != prev
-            col.append((name, cont, s))
+def _column_entries(flat, start, stop, earlier_sections):
+    """Turn a slice of the flattened brief list into render entries:
+    a section bar whenever the section changes, then each brief."""
+    entries, prev = [], None
+    for k in range(start, stop):
+        name, story = flat[k]
+        if name != prev:
+            entries.append(("bar", name, name in earlier_sections))
             prev = name
-        cols.append(col)
-    return cols, hs
+        entries.append(("brief", story))
+    return entries
+
+
+def _entries_height(entries):
+    total = 0
+    for entry in entries:
+        if entry[0] == "bar":
+            total += SECTION_BAR_H + SECTION_BAR_GAP
+        else:
+            total += BRIEF_BLOCK_H
+    return total
+
+
+def plan_brief_columns():
+    """Split the 22 briefs into two reading-order columns at the
+    cut that keeps the taller column as short as possible. Every
+    brief is a fixed-height stacked block (headline line over label
+    line), so only the section bars vary between cuts."""
+    flat = [(name, s) for name, stories in BRIEF_SECTIONS for s in stories]
+    best = None
+    for cut in range(1, len(flat)):
+        left_sections = {flat[k][0] for k in range(cut)}
+        left = _column_entries(flat, 0, cut, set())
+        right = _column_entries(flat, cut, len(flat), left_sections)
+        tallest = max(_entries_height(left), _entries_height(right))
+        if best is None or tallest < best[0]:
+            best = (tallest, left, right)
+    _tallest, left, right = best
+    return [left, right], [_entries_height(left), _entries_height(right)]
 
 
 # ----------------------------------------------------------------- draw
@@ -343,82 +339,80 @@ def draw_diamond(draw, x, y, size, color):
                   (x + size / 2, y + size), (x, y + size / 2)], fill=color)
 
 
-def draw_photo_panel(img, draw, story, x, y):
+def render_panel(img, story, x, y):
+    """One photo panel: cropped photo, section chip, headline band
+    on the photo foot, then a label line with Source · date."""
     head, label, source, scene, fy, tag = story
-    img.paste(fill_crop(scene_image(scene), PHOTO_W, PHOTO_H, fy), (x, int(y)))
+    img.paste(fill_crop(scene_image(scene), PHOTO_W, PANEL_PHOTO_H, fy),
+              (x, int(y)))
     draw = ImageDraw.Draw(img)
-    tag_w = draw.textlength(tag, font=F_TAG) + 14
-    draw.rectangle([x + 8, y + 8, x + 8 + tag_w, y + 24], fill=RED)
-    draw.text((x + 15, y + 10), tag, font=F_TAG, fill=WHITE)
-    band_y = y + PHOTO_H - BAND_H
-    draw.rectangle([x, band_y, x + PHOTO_W, y + PHOTO_H], fill=INK)
+    chip_w = draw.textlength(tag, font=F_TAG) + 14
+    draw.rectangle([x + 8, y + 7, x + 8 + chip_w, y + 22], fill=RED)
+    draw.text((x + 15, y + 9), tag, font=F_TAG, fill=WHITE)
+    band_top = y + PANEL_PHOTO_H - PANEL_BAND_H
+    draw.rectangle([x, band_top, x + PHOTO_W, y + PANEL_PHOTO_H], fill=INK)
     diamond, clean = split_diamond(head)
     tx = x + 7
     if diamond:
-        draw_diamond(draw, tx, band_y + 7, 10, (255, 210, 90))
+        draw_diamond(draw, tx, band_top + 6, 10, (255, 210, 90))
         tx += DIAMOND_W
-    assert draw.textlength(clean, font=F_PHOTO_HEAD) <= PHOTO_W - 12 - (DIAMOND_W if diamond else 0), \
-        "panel headline too wide: " + head
-    draw.text((tx, band_y + 2), clean, font=F_PHOTO_HEAD, fill=WHITE)
-    ty = y + PHOTO_H + 1
-    assert photo_label_width(draw, story) <= PHOTO_W, \
-        "photo label too wide: " + head
-    draw.text((x, ty), label + " —", font=F_LABEL, fill=BODY)
-    sx = x + draw.textlength(label + " — ", font=F_LABEL)
-    draw.text((sx, ty + 2), source, font=F_SOURCE, fill=RED)
+    draw.text((tx, band_top + 2), clean, font=F_PHOTO_HEAD, fill=WHITE)
+    ly = y + PANEL_PHOTO_H + 1
+    draw.text((x, ly), label + " —", font=F_PANEL_LABEL, fill=BODY)
+    sx = x + draw.textlength(label + " — ", font=F_PANEL_LABEL)
+    draw.text((sx, ly + 2), source, font=F_SOURCE, fill=RED)
     return draw
 
 
-def draw_photo_row(img, draw, stories, y):
-    row_h = PHOTO_H + 1 + PHOTO_LABEL_LH
+def render_panel_row(img, stories, y):
+    """A row of three panels with hairline rules between and under."""
+    draw = None
     for idx, story in enumerate(stories):
         x = EDGE + idx * (PHOTO_W + GAP)
-        draw = draw_photo_panel(img, draw, story, x, y)
+        draw = render_panel(img, story, x, y)
         if idx < len(stories) - 1:
             vx = x + PHOTO_W + GAP // 2
-            draw.line([vx, y, vx, y + row_h], fill=RULE, width=1)
-    draw.line([EDGE, y + row_h + 2, PAGE - EDGE, y + row_h + 2],
-              fill=RULE, width=1)
-    return draw, y + row_h + 5
+            draw.line([vx, y, vx, y + PANEL_ROW_H - PANEL_ROW_GAP],
+                      fill=RULE, width=1)
+    rule_y = y + PANEL_ROW_H - PANEL_ROW_GAP + 1
+    draw.line([EDGE, rule_y, PAGE - EDGE, rule_y], fill=RULE, width=1)
+    return draw, y + PANEL_ROW_H
 
 
-def draw_brief(draw, story, x, y):
-    lines = wrap_tokens(draw, brief_tokens(story), BRIEF_W)
-    assert len(lines) <= 2, "brief over two lines: " + story[0]
-    ty = y
-    for line in lines:
-        tx = x
-        for idx, (word, fnt, color, w) in enumerate(line):
-            if idx:
-                tx += draw.textlength(" ", font=fnt)
-            if word == "◆":
-                draw_diamond(draw, tx, ty + 3, 9, RED)
-            else:
-                dy = 2 if fnt is F_SOURCE else 0
-                draw.text((tx, ty + dy), word, font=fnt, fill=color)
-            tx += w
-        ty += BRIEF_LH
-    return draw
+def render_brief(draw, story, x, y):
+    """One stacked brief: bold headline line, then a label line
+    carrying the key figure and the Source · date attribution."""
+    head, label, source = story
+    diamond, clean = split_diamond(head)
+    tx = x
+    if diamond:
+        draw_diamond(draw, tx, y + 3, 9, RED)
+        tx += DIAMOND_W
+    draw.text((tx, y), clean, font=F_BRIEF_HEAD, fill=INK)
+    ly = y + BRIEF_HEAD_LH
+    draw.text((x, ly), label + " —", font=F_BRIEF_LABEL, fill=BODY)
+    sx = x + draw.textlength(label + " — ", font=F_BRIEF_LABEL)
+    draw.text((sx, ly + 1), source, font=F_SOURCE, fill=RED)
 
 
-def draw_brief_column(draw, col, x, y, avail):
-    own, prev = 0.0, None
-    for name, _cont, s in col:
-        if name != prev:
-            own += BAR_H + BAR_GAP
-            prev = name
-        own += brief_height(draw, s)
-    extra = min(6, max(0, int(avail - own) // max(1, len(col))))
-    prev = None
-    for name, cont, s in col:
-        if name != prev:
-            draw.rectangle([x, y, x + BRIEF_W, y + BAR_H], fill=DEEPRED)
-            draw.text((x + 7, y + 2), name + (" (CONTINUED)" if cont else ""),
+def render_brief_column(draw, entries, x, y, avail):
+    """Walk a column's entries: red section bars and stacked briefs.
+    Any spare height is spread as a little extra air between briefs."""
+    own = _entries_height(entries)
+    n_briefs = sum(1 for e in entries if e[0] == "brief")
+    extra = min(4, max(0, (avail - own) // max(1, n_briefs)))
+    for entry in entries:
+        if entry[0] == "bar":
+            _kind, name, continued = entry
+            draw.rectangle([x, y, x + BRIEF_W, y + SECTION_BAR_H],
+                           fill=DEEPRED)
+            draw.text((x + 7, y + 1),
+                      name + (" — CONTINUED" if continued else ""),
                       font=F_SECTION, fill=WHITE)
-            y += BAR_H + BAR_GAP
-            prev = name
-        draw = draw_brief(draw, s, x, y)
-        y += brief_height(draw, s) + extra
+            y += SECTION_BAR_H + SECTION_BAR_GAP
+        else:
+            render_brief(draw, entry[1], x, y)
+            y += BRIEF_BLOCK_H + extra
     return draw, y
 
 
@@ -433,29 +427,38 @@ def build_page():
     img = Image.new("RGB", (PAGE, PAGE), PAPER)
     draw = ImageDraw.Draw(img)
 
-    briefs = [s for sec in SECTIONS for s in sec[1]]
-    total = 1 + len(RAIL) + len(PHOTOS) + len(briefs)
-    panels = 1 + len(RAIL) + len(PHOTOS)
-    print("stories=%d panels=%d briefs=%d" % (total, panels, len(briefs)))
-    assert total == 35 and panels == 10, (total, panels)
-    for story in RAIL + PHOTOS + briefs:
-        assert len(story[1].split()) <= 8, "label over 8 words: " + story[0]
-    for story in RAIL + PHOTOS:
-        _d, clean = split_diamond(story[0])
-        assert draw.textlength(clean, font=F_PHOTO_HEAD) <= PHOTO_W - 12, \
+    briefs = [s for _name, stories in BRIEF_SECTIONS for s in stories]
+    rows = panel_rows()
+    panels = 1 + len(RAIL) + len(PANELS)
+    total = panels + len(briefs)
+    print("stories=%d panels=%d briefs=%d panel_rows=%d"
+          % (total, panels, len(briefs), len(rows)))
+    assert total == 35 and panels == 13 and len(briefs) == 22, \
+        (total, panels, len(briefs))
+    assert len(rows) == 4 and all(len(r) == 3 for r in rows)
+    for story in RAIL + PANELS:
+        assert len(story[1].split()) <= 8, \
+            "panel label over 8 words: " + story[0]
+        assert headline_width(draw, story[0], F_PHOTO_HEAD) <= PHOTO_W - 12, \
             "panel headline too wide: " + story[0]
-        assert photo_label_width(draw, story) <= PHOTO_W, \
-            "photo label too wide: " + story[0]
+        assert label_line_width(draw, story[1], story[2],
+                                F_PANEL_LABEL) <= PHOTO_W, \
+            "panel label too wide: " + story[0]
     for story in briefs:
-        assert len(wrap_tokens(draw, brief_tokens(story), BRIEF_W)) <= 2, \
-            "brief over two lines: " + story[0]
+        assert len(story[1].split()) <= 10, \
+            "brief label over 10 words: " + story[0]
+        assert headline_width(draw, story[0], F_BRIEF_HEAD) <= BRIEF_W, \
+            "brief headline too wide: " + story[0]
+        assert label_line_width(draw, story[1], story[2],
+                                F_BRIEF_LABEL) <= BRIEF_W, \
+            "brief label too wide: " + story[0]
 
-    cols, col_heights = plan_briefs(draw)
-    row_h = PHOTO_H + 1 + PHOTO_LABEL_LH + 5
-    briefs_top = MAST_H + RULE_H + SUNDAY_H + HERO_H + STAND_H + 3 * row_h
+    cols, col_heights = plan_brief_columns()
+    briefs_top = (MAST_H + RULE_H + SUNDAY_H + HERO_H + STAND_H
+                  + len(rows) * PANEL_ROW_H)
     avail = GRID_FLOOR - briefs_top
-    print("brief heights:", [round(h, 1) for h in col_heights],
-          "avail:", round(avail, 1), "briefs_top:", round(briefs_top, 1))
+    print("brief heights:", col_heights, "avail:", avail,
+          "briefs_top:", briefs_top)
     assert max(col_heights) <= avail, "briefs too tall"
 
     # masthead
@@ -511,15 +514,14 @@ def build_page():
     draw.text((EDGE, sty), HERO_STAND, font=F_STAND, fill=INK)
     draw.text((PAGE - EDGE - src_w, sty + 3), HERO_SOURCE, font=F_HEROSRC, fill=RED)
 
-    # photo rows: rail, then two picture rows
+    # photo grid: the Top Stories rail, then three story-panel rows
     gy = hy + HERO_H + STAND_H
-    draw, gy = draw_photo_row(img, draw, RAIL, gy)
-    draw, gy = draw_photo_row(img, draw, PHOTOS[0:3], gy)
-    draw, gy = draw_photo_row(img, draw, PHOTOS[3:6], gy)
+    for row in rows:
+        draw, gy = render_panel_row(img, row, gy)
     print("briefs top:", round(gy, 1), "floor:", GRID_FLOOR)
     for i, col in enumerate(cols):
         x = EDGE + i * (BRIEF_W + GAP)
-        draw, y_end = draw_brief_column(draw, col, x, gy, GRID_FLOOR - gy)
+        draw, y_end = render_brief_column(draw, col, x, gy, GRID_FLOOR - gy)
         print("brief col %d ends %.1f" % (i, y_end))
         assert y_end <= GRID_FLOOR + 2, "brief column overflow"
     vx = EDGE + BRIEF_W + GAP // 2
