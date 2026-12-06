@@ -32,20 +32,27 @@ newspaper front page.
 ## How it is built
 
 `compose.py` renders the front page with Pillow: masthead with a
-Sunday dateline strip, hero photograph with a large serif headline
-band, thirteen photo panels in four rows of three (the Top Stories
+Sunday dateline strip, hero photograph over a two-line headline
+band — a scheduled-and-executed kicker (set for Saturday, carried
+out 5 Dec 19:17Z) above the 54pt consequence headline — then
+thirteen photo panels in four rows of three (the Top Stories
 rail plus nine story panels), and fourteen main briefs in two
 columns under red section bars. The main body carries only
 stories first reported on 5–6 December; the eight stories first
 reported on 3–4 December sit in a labelled "Weekend File" strip at
 the foot of the grid, each keeping its true date. Each photo
-panel is 329px wide with 68px of visible photograph, a 17pt
-headline band across the photo foot and a label line under it;
-each brief is a 15pt bold headline line over a 12.5pt label line.
-Every label carries its story's key figure with a `Source · date`
-attribution, so the page stays legible as a 300px thumbnail —
-masthead, hero headline, the thirteen photo panels and most brief
-headlines all read clearly at that size. Sunday deadlines and
+panel is 329px wide with 59px of visible photograph, a 17pt
+headline band across the photo foot and a bold label line under
+it; each brief is a 15pt bold headline line over a 13pt bold
+label line, with 11.5pt bold source lines throughout the main
+body. Every label carries its story's key figure with a
+`Source · date` attribution, so the page stays legible as a
+300px thumbnail — masthead, hero kicker and headline, the
+thirteen photo panels and the brief headlines all read clearly
+at that size, and labels degrade to clean blur rather than
+garble. The two-line "Sunday in Numbers" strip labels every
+figure with its basis (cumulative since Feb 2022, monthly rate,
+registered voters, timestamped price). Sunday deadlines and
 fixtures are marked with a diamond.
 `main.py` (standard library only) validates `entry.png` against
 the gate limits and copies it to the output directory.
