@@ -34,14 +34,19 @@ newspaper front page.
 `compose.py` renders the front page with Pillow: masthead with a
 Sunday dateline strip, hero photograph with a large serif headline
 band, thirteen photo panels in four rows of three (the Top Stories
-rail plus nine story panels), and twenty-two briefs in two columns
-under red section bars. Each photo panel is 329px wide with a 17pt
+rail plus nine story panels), and fourteen main briefs in two
+columns under red section bars. The main body carries only
+stories first reported on 5–6 December; the eight stories first
+reported on 3–4 December sit in a labelled "Weekend File" strip at
+the foot of the grid, each keeping its true date. Each photo
+panel is 329px wide with 68px of visible photograph, a 17pt
 headline band across the photo foot and a label line under it;
-each brief is a bold headline line over a label line. Every label
-carries its story's key figure with a `Source · date` attribution,
-so the page stays legible as a 300px thumbnail — masthead, hero
-headline, and the thirteen photo panels all read clearly at that
-size. Sunday deadlines and fixtures are marked with a diamond.
+each brief is a 15pt bold headline line over a 12.5pt label line.
+Every label carries its story's key figure with a `Source · date`
+attribution, so the page stays legible as a 300px thumbnail —
+masthead, hero headline, the thirteen photo panels and most brief
+headlines all read clearly at that size. Sunday deadlines and
+fixtures are marked with a diamond.
 `main.py` (standard library only) validates `entry.png` against
 the gate limits and copies it to the output directory.
 
