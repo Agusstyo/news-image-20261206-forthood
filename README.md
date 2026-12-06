@@ -24,36 +24,39 @@ newspaper front page.
   attributed on the page: the IRGC tanker claim, the BLF death toll,
   the Iran friendly-fire claim, the Nigeria 52+/40+ range, and the
   Gambian pre-election poll labelled as a poll.
-- A "Sunday in Numbers" strip gathers the day's key figures: 65
-  years since the last US military execution, 26 dead in Fujian,
-  BTC $43,317, 1,146,474 Gambian voters, and 600,000+ Russian troops
-  killed per MI6.
+- A one-line "Sunday in Numbers" strip gathers the day's key
+  figures, each with its basis: 26 dead in the Fujian tunnel, 8
+  hostages killed at Reko Diq, 1,146,474 Gambian voters
+  registered, and 600,000+ Russians killed since Feb 2022 (MI6).
 
 ## How it is built
 
-`compose.py` renders the front page with Pillow: masthead with a
-Sunday dateline strip, hero photograph over a two-line headline
-band — a scheduled-and-executed kicker (set for Saturday, carried
-out 5 Dec 19:17Z) above the 54pt consequence headline — then
-thirteen photo panels in four rows of three (the Top Stories
-rail plus nine story panels), and fourteen main briefs in two
-columns under red section bars. The main body carries only
-stories first reported on 5–6 December; the eight stories first
-reported on 3–4 December sit in a labelled "Weekend File" strip at
-the foot of the grid, each keeping its true date. Each photo
-panel is 329px wide with 59px of visible photograph, a 17pt
-headline band across the photo foot and a bold label line under
-it; each brief is a 15pt bold headline line over a 13pt bold
-label line, with 11.5pt bold source lines throughout the main
-body. Every label carries its story's key figure with a
-`Source · date` attribution, so the page stays legible as a
-300px thumbnail — masthead, hero kicker and headline, the
-thirteen photo panels and the brief headlines all read clearly
-at that size, and labels degrade to clean blur rather than
-garble. The two-line "Sunday in Numbers" strip labels every
-figure with its basis (cumulative since Feb 2022, monthly rate,
-registered voters, timestamped price). Sunday deadlines and
-fixtures are marked with a diamond.
+`compose.py` renders the front page with Pillow: a masthead whose
+full date — SUNDAY 6 DECEMBER 2026 — is set large and
+letter-spaced under the title, a Sunday fixtures strip, and a
+hero photograph over a compact headline band: a
+scheduled-and-executed kicker (set for Saturday, carried out
+5 Dec 19:17Z) above the 54pt consequence headline, with a
+single standfirst line separating the 2009 background from
+Saturday's execution. Thirteen photo panels follow in four rows
+of three (the Top Stories rail plus nine story panels), then
+fourteen main briefs in two columns under red section bars. The
+main body carries only stories first reported on 5–6 December;
+the eight stories first reported on 3–4 December sit in a
+labelled "Weekend File" strip at the foot of the grid, each
+keeping its true date. Each photo panel is 329px wide with 68px
+of visible photograph, a 17pt headline band across the photo
+foot and a bold label line under it; each brief is a 15pt bold
+headline line over a 13pt bold label line, with 11.5pt bold
+source lines throughout the main body. Every label carries its
+story's key figure with a `Source · date` attribution, so the
+page stays legible as a 300px thumbnail — the masthead date,
+hero kicker and headline, the thirteen photo panels and the
+brief headlines all read clearly at that size, and labels
+degrade to clean blur rather than garble. A one-line "Sunday in
+Numbers" strip and a one-line footer (repeating the full date
+and the above/below-the-rule date audit) close the page.
+Sunday fixtures are marked with a diamond.
 `main.py` (standard library only) validates `entry.png` against
 the gate limits and copies it to the output directory.
 

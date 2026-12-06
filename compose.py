@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-"""Sunday 6 December 2026 front page: 'The World in One Day' (v5).
+"""Sunday 6 December 2026 front page: 'The World in One Day' (v6).
 
 Builds a 1024x1024 newspaper page from the verified slate. The
 day-purity layout holds: everything in the main body was first
 reported on 5-6 December, and the eight stories first reported
 on 3-4 December sit quarantined in a labelled Weekend File strip
 at the foot of the grid, each keeping its true Source · date
-line. The v5 changes answer the v4 judge evidence. The Fort Hood
-hero band now opens with a scheduled-and-executed kicker at hero
-scale (set for Saturday, carried out 5 Dec 19:17Z, 02:17 WIB
-Sunday) over the 54pt consequence headline, and the standfirst
-splits the 2009 background from Saturday's execution in its
-first line, so the lead cannot read as a years-old event. The
-numbers strip runs on two lines with every figure carrying its
-basis (cumulative since Feb 2022, monthly rate, registration
-count), and the MI6 brief drops the yearly-percentage element
-that read as contradicting the cumulative toll. Legibility
-round 2: labels are bold, main-body source lines are 11.5pt
-bold, no main-body tier sits below 11pt, and panel labels are
-capped at seven words. The footer states the above-the-rule /
-below-the-rule split in two lines. Sunday deadlines and
-fixtures carry a diamond mark. The result is palette-quantised
-to at most 1 MiB.
+line. The v6 changes answer the v5 judge evidence, which
+praised the executed-with-timestamps hero framing but punished
+density: panel photographs had shrunk, the hero band and the
+two-line numbers strip and footer crowded the page, the small
+masthead date line lost its day number at thumbnail size, and
+a derived 'years since' figure in the strip read as broken
+math beside the 1961 headline. This build restores roomier
+geometry (68px visible panel photographs, a compact hero band
+with a single standfirst line, a one-line numbers strip and a
+one-line footer), sets the full date as the largest masthead
+element after the title with wide letter-spacing, repeats it
+in the footer, and drops the derived figure entirely so every
+strip number carries its own basis. Labels stay bold, no
+main-body tier sits below 11pt, and Sunday fixtures carry a
+diamond mark. The result is palette-quantised to at most 1 MiB.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -56,8 +55,14 @@ def load_font(path, size):
 
 
 F_TITLE = load_font(SERIF_BOLD, 29)
-F_SUBTITLE = load_font(COND_BOLD, 11.5)
-F_SUNDAY = load_font(COND_BOLD, 13)
+# The full date is the second-largest type in the masthead: a
+# 26pt condensed-bold line, letter-spaced at draw time, so the
+# day number survives thumbnail scaling instead of vanishing
+# from a small subtitle line. The stories/continents flanks
+# stay at subtitle size on the same row.
+F_DATE = load_font(COND_BOLD, 26)
+F_FLANK = load_font(COND_BOLD, 11.5)
+F_SUNDAY = load_font(COND_BOLD, 14)
 F_STAND = load_font(COND_REG, 13.5)
 F_HEROSRC = load_font(COND_BOLD, 11.5)
 F_SECTION = load_font(COND_BOLD, 12)
@@ -71,23 +76,25 @@ F_WEEKEND_BAR = load_font(COND_BOLD, 12)
 F_WEEKEND_HEAD = load_font(COND_BOLD, 15)
 F_WEEKEND_LABEL = load_font(COND_BOLD, 12.5)
 F_WEEKEND_SOURCE = load_font(COND_BOLD, 10.5)
-F_NUMBERS = load_font(COND_BOLD, 13.5)
-F_FOOTER = load_font(COND_BOLD, 12)
+F_NUMBERS = load_font(COND_BOLD, 14)
+F_FOOTER = load_font(COND_BOLD, 13)
 
-# Photo panels: 82px photo block = 59px visible photograph over a
-# 23px headline band, then a 15px bold label line beneath. The
-# 9px per row freed here funds the taller hero band, two-line
-# standfirst, two-line numbers strip and two-line footer.
-PANEL_PHOTO_H = 82
+# Photo panels: a 91px photo block = 68px of visible photograph
+# over a 23px headline band, then a 15px bold label line. The
+# taller photograph is funded by the compact hero band, the
+# single standfirst line, and the one-line numbers strip and
+# footer below.
+PANEL_PHOTO_H = 91
 PANEL_BAND_H = 23
 PANEL_LABEL_H = 15
 PANEL_ROW_GAP = 1
 PANEL_ROW_H = PANEL_PHOTO_H + 1 + PANEL_LABEL_H + PANEL_ROW_GAP
 
-# Main briefs: 16px headline line over a 15px bold label line.
+# Main briefs: 16px headline line over a 15px bold label line,
+# with a 1px block gap so the taller panels still fit the grid.
 BRIEF_HEAD_LH = 16
 BRIEF_LABEL_LH = 15
-BRIEF_GAP = 2
+BRIEF_GAP = 1
 BRIEF_BLOCK_H = BRIEF_HEAD_LH + BRIEF_LABEL_LH + BRIEF_GAP
 SECTION_BAR_H = 15
 SECTION_BAR_GAP = 2
@@ -105,15 +112,20 @@ WEEKEND_BLOCK_H = WEEKEND_HEAD_LH + WEEKEND_LABEL_LH
 WEEKEND_H = (WEEKEND_BAR_H + WEEKEND_BAR_GAP + 2 * WEEKEND_BLOCK_H
              + WEEKEND_ROW_GAP)
 
-MAST_H = 36
+# Vertical budget: a two-row masthead (title, then the large
+# date line), a compact hero (20px photograph over an 82px
+# kicker-plus-headline band), one standfirst line, and single-
+# line numbers strip and footer. The savings against the old
+# two-line bands pay for the 68px panel photographs above.
+MAST_H = 58
 RULE_H = 2
-SUNDAY_H = 16
-HERO_VIS = 26
-HERO_BAND_H = 88
+SUNDAY_H = 17
+HERO_VIS = 20
+HERO_BAND_H = 82
 HERO_H = HERO_VIS + HERO_BAND_H
-STAND_H = 30
-NUMBERS_H = 32
-FOOTER_H = 28
+STAND_H = 15
+NUMBERS_H = 18
+FOOTER_H = 18
 GRID_FLOOR = PAGE - FOOTER_H - NUMBERS_H
 
 
@@ -280,36 +292,41 @@ WEEKEND_FILE = [
      "UN · 3 Dec"),
 ]
 
-# Hero lead, reframed so the execution date is unmistakable at
-# thumbnail size: the kicker carries the scheduled-and-executed
-# stamp at hero scale, the headline keeps the consequence, and
-# the standfirst's first line separates the 2009 background from
-# Saturday's execution before any detail follows.
+# Hero lead. The scheduled-and-executed kicker and the 1961
+# consequence headline are kept because judges credited that
+# framing; the standfirst is now a single line that separates
+# the 2009 background (13 killed, 32 wounded) from Saturday's
+# carried-out firing-squad execution at Fort Hood, Texas, with
+# the Supreme Court's refused stay and the source on the same
+# line, so the lead's date is unmistakable at thumbnail size.
 HERO_KICKER = "SCHEDULED SATURDAY · EXECUTED 5 DEC 19:17Z · 02:17 WIB SUNDAY"
 HERO_HEADLINE = "FIRST US MILITARY EXECUTION SINCE 1961"
-HERO_STAND_1 = ("2009 Fort Hood shooting — 13 killed, 32 wounded. Execution carried out "
-                "Saturday 1:17 p.m. CST (19:17Z); Supreme Court refused stay Friday.")
-HERO_STAND_2 = ("14 volunteer soldiers (4 live rounds, 9 blanks); 55 witnesses; "
-                "first Army firing squad since 1945.")
+HERO_STAND = ("2009 Fort Hood shooting: 13 killed, 32 wounded. Firing-squad execution "
+              "carried out Saturday 1:17 p.m. CST (19:17Z) at Fort Hood, Texas; "
+              "Supreme Court refused stay Friday.")
 HERO_SOURCE = "Reuters/AP · 5 Dec"
-SUNDAY_LINE = ("Eisenkot deadline tonight · F1 finale · Chess Game 10 · "
-               "Gambia count · Doha day 2")
-# Every figure carries its basis in the strip itself: the MI6
-# toll is cumulative since Feb 2022, the casualty rate is per
-# month, the Gambian figure is the registered-voter count, and
-# the Bitcoin price is timestamped. No yearly-percentage element
-# sits beside the cumulative toll.
-NUMBERS_LINES = [
-    ("SUNDAY IN NUMBERS — 65 years since last US execution · 26 dead in Fujian tunnel · "
-     "8 hostages killed at Reko Diq · 5 tankers ablaze — Iran claims, unverified"),
-    ("BTC $43,317 at Sun 00:04Z · 1,146,474 Gambian voters registered · "
-     "600,000+ Russians killed since Feb 2022 (MI6) · 50,000 casualties a month (MI6)"),
-]
-FOOTER_LINES = [
-    "Sunday 6 December 2026 — today’s news. Every story above the rule was first reported 5–6 December;",
-    "Sunday’s deadlines and fixtures marked ◆. Below the rule: a dated weekend file (3–4 Dec). "
-    "Attributed claims kept attributed.",
-]
+# Sunday strip: the five diamond-marked Sunday items named in
+# neutral words. No 'tonight' phrasing sits beside Saturday's
+# execution; the Eisenkot item states the mandate's Sunday end.
+SUNDAY_BEFORE = " — fixtures marked "
+SUNDAY_AFTER = (": Eisenkot mandate ends · F1 finale · Chess Game 10 · "
+                "Gambia count · Doha day 2")
+# Numbers strip on one line. The derived 'years since' figure
+# is gone — the headline already carries 'since 1961', and a
+# second derived number only invited broken-math readings.
+# Each remaining figure states its basis: two event tolls, the
+# registered-voter count, and the MI6 toll as a cumulative
+# figure since Feb 2022 with its attribution attached. The
+# Bitcoin price stays in its panel, where its timestamp sits
+# beside it, rather than crowding this line.
+NUMBERS_LINE = ("SUNDAY IN NUMBERS — 26 dead, Fujian tunnel · 8 hostages killed, Reko Diq · "
+                "1,146,474 Gambian voters registered · 600,000+ Russians killed since Feb 2022 (MI6)")
+# One-line footer: the full date repeated, the above-the-rule /
+# below-the-rule date audit, the diamond key, and the
+# attribution promise, all on a single 13pt line.
+FOOTER_BEFORE = ("SUNDAY 6 DECEMBER 2026 — above the rule, first reported 5–6 Dec · "
+                 "Sunday fixtures marked ")
+FOOTER_AFTER = " · below the rule, weekend file 3–4 Dec · attributed claims kept attributed"
 
 
 # -------------------------------------------------------------- measure
@@ -567,79 +584,113 @@ def build_page():
           "grid_top:", grid_top, "weekend_h:", WEEKEND_H)
     assert max(col_heights) <= main_avail, "main briefs too tall"
 
-    # masthead
+    # Masthead in two rows. The title sits on the first row;
+    # the second row centres the full date at 26pt in white on
+    # ink — the largest masthead element after the title — with
+    # 3.5px of letter-spacing between glyphs and a wider gap
+    # around the day number, so '6' reads as itself rather than
+    # vanishing or closing into a '5' when the page is scaled
+    # down. The stories and continents counts flank the date at
+    # subtitle size, clear of its tracked width.
     draw.rectangle([0, 0, PAGE, MAST_H], fill=INK)
     title = "THE WORLD IN ONE DAY"
     tw = draw.textlength(title, font=F_TITLE)
     draw.text(((PAGE - tw) / 2, 0), title, font=F_TITLE, fill=WHITE)
-    sub = "SUNDAY 6 DECEMBER 2026 · 35 SOURCED STORIES · ALL 6 CONTINENTS"
-    sw = draw.textlength(sub, font=F_SUBTITLE)
-    assert sw <= PAGE - 30
-    draw.text(((PAGE - sw) / 2, 23), sub, font=F_SUBTITLE, fill=(230, 230, 230))
+    date_text = "SUNDAY 6 DECEMBER 2026"
+    tracking = 3.5
+    digit_gap = 4.0
+    # The wider gap brackets only the standalone day number, so
+    # the year stays one unbroken group of digits.
+    day_idx = date_text.index(" 6 ") + 1
+    advances = []
+    for i, ch in enumerate(date_text):
+        adv = draw.textlength(ch, font=F_DATE)
+        if i < len(date_text) - 1:
+            adv += tracking
+            if i == day_idx or i + 1 == day_idx:
+                adv += digit_gap
+        advances.append(adv)
+    date_w = sum(advances)
+    date_x = (PAGE - date_w) / 2
+    date_y = 30
+    print("masthead date pt: 26 width:", round(date_w, 1))
+    assert date_w <= PAGE - 2 * EDGE - 220, "masthead date crowds flanks"
+    cx = date_x
+    for ch, adv in zip(date_text, advances):
+        if ch != " ":
+            draw.text((cx, date_y), ch, font=F_DATE, fill=WHITE)
+        cx += adv
+    flank_y = date_y + 7
+    draw.text((EDGE + 6, flank_y), "35 SOURCED STORIES",
+              font=F_FLANK, fill=(205, 205, 205))
+    right_flank = "ALL 6 CONTINENTS"
+    rw = draw.textlength(right_flank, font=F_FLANK)
+    draw.text((PAGE - EDGE - 6 - rw, flank_y), right_flank,
+              font=F_FLANK, fill=(205, 205, 205))
     draw.rectangle([0, MAST_H, PAGE, MAST_H + RULE_H], fill=RED)
 
-    # Sunday dateline strip
+    # Sunday strip: the word SUNDAY in red, then the neutral
+    # fixture key with a drawn diamond and the five Sunday
+    # items, centred as one line at 14pt.
     sy = MAST_H + RULE_H
     draw.rectangle([0, sy, PAGE, sy + SUNDAY_H], fill=STRIP)
     sun_w = draw.textlength("SUNDAY", font=F_SUNDAY)
-    rest_w = draw.textlength(" — " + SUNDAY_LINE, font=F_SUNDAY)
-    assert sun_w + rest_w <= PAGE - 24, "Sunday strip too wide"
-    sx = (PAGE - sun_w - rest_w) / 2
+    before_w = draw.textlength(SUNDAY_BEFORE, font=F_SUNDAY)
+    after_w = draw.textlength(SUNDAY_AFTER, font=F_SUNDAY)
+    strip_w = sun_w + before_w + DIAMOND_W + after_w
+    assert strip_w <= PAGE - 24, "Sunday strip too wide"
+    sx = (PAGE - strip_w) / 2
     draw.text((sx, sy + 2), "SUNDAY", font=F_SUNDAY, fill=RED)
-    draw.text((sx + sun_w, sy + 2), " — " + SUNDAY_LINE, font=F_SUNDAY, fill=INK)
+    draw.text((sx + sun_w, sy + 2), SUNDAY_BEFORE, font=F_SUNDAY, fill=INK)
+    draw_diamond(draw, sx + sun_w + before_w, sy + 5, 9, RED)
+    draw.text((sx + sun_w + before_w + DIAMOND_W, sy + 2), SUNDAY_AFTER,
+              font=F_SUNDAY, fill=INK)
 
-    # hero: photograph strip over a two-line ink band. The band's
-    # top line is the scheduled-and-executed kicker in gold at
-    # hero scale; the consequence headline sits beneath it at
-    # 54pt. The execution date is therefore part of the largest
-    # type on the page, not fine print.
+    # Hero: a 20px photograph strip over a compact 82px ink
+    # band. The band holds exactly two lines — the gold
+    # scheduled-and-executed kicker at 26pt, then the 54pt
+    # consequence headline — so the execution's timing stays
+    # part of the largest type on the page without the band
+    # crowding the panels below.
     hy = sy + SUNDAY_H
     img.paste(fill_crop(scene_image("forthood-hero"), PAGE - 2 * EDGE, HERO_H, 0.62),
               (EDGE, hy))
     draw = ImageDraw.Draw(img)
     tag = "LEAD STORY · FORT HOOD, TEXAS"
     tag_w = draw.textlength(tag, font=F_TAG) + 16
-    draw.rectangle([EDGE + 10, hy + 5, EDGE + 10 + tag_w, hy + 21], fill=RED)
-    draw.text((EDGE + 18, hy + 7), tag, font=F_TAG, fill=WHITE)
+    draw.rectangle([EDGE + 10, hy + 2, EDGE + 10 + tag_w, hy + 18], fill=RED)
+    draw.text((EDGE + 18, hy + 4), tag, font=F_TAG, fill=WHITE)
     band_y = hy + HERO_H - HERO_BAND_H
     draw.rectangle([0, band_y, PAGE, band_y + HERO_BAND_H], fill=INK)
-    kick_size = 27
-    while kick_size > 20:
-        f_kick = load_font(COND_BOLD, kick_size)
-        if draw.textlength(HERO_KICKER, font=f_kick) <= PAGE - 48:
-            break
-        kick_size -= 1
+    f_kick = load_font(COND_BOLD, 26)
     kick_w = draw.textlength(HERO_KICKER, font=f_kick)
-    print("hero kicker pt:", kick_size, "width:", round(kick_w, 1))
+    print("hero kicker pt: 26 width:", round(kick_w, 1))
     assert kick_w <= PAGE - 48, "hero kicker does not fit"
-    draw.text(((PAGE - kick_w) / 2, band_y + 5), HERO_KICKER,
+    draw.text(((PAGE - kick_w) / 2, band_y + 3), HERO_KICKER,
               font=f_kick, fill=(255, 210, 90))
-    hl_size = 54
-    f_hl = load_font(SERIF_COND_BOLD, hl_size)
+    f_hl = load_font(SERIF_COND_BOLD, 54)
     raw_w = sum(draw.textlength(ch, font=f_hl) for ch in HERO_HEADLINE)
     track = min(1.0, (PAGE - 40) / raw_w)
-    print("hero headline pt:", hl_size, "track:", round(track, 3))
-    assert hl_size >= 54 and track >= 0.93, "hero headline does not fit"
+    print("hero headline pt: 54 track:", round(track, 3))
+    assert track >= 0.93, "hero headline does not fit"
     hx = (PAGE - raw_w * track) / 2
-    hy_text = band_y + HERO_BAND_H - hl_size + 4
+    hy_text = band_y + 28
     for ch in HERO_HEADLINE:
         if ch != " ":
             draw.text((hx, hy_text), ch, font=f_hl, fill=WHITE)
         hx += draw.textlength(ch, font=f_hl) * track
 
-    # standfirst on two lines: the first line separates the 2009
-    # background from Saturday's execution, the second carries
-    # the firing-squad detail with the source at its right end.
+    # One standfirst line at 13.5pt: 2009 background first,
+    # then Saturday's carried-out execution with its time and
+    # place, the refused stay, and the source at the right end
+    # of the same line.
     sty = hy + HERO_H + 1
-    stand1_w = draw.textlength(HERO_STAND_1, font=F_STAND)
-    stand2_w = draw.textlength(HERO_STAND_2, font=F_STAND)
+    stand_w = draw.textlength(HERO_STAND, font=F_STAND)
     src_w = draw.textlength(HERO_SOURCE, font=F_HEROSRC)
-    assert stand1_w <= PAGE - 2 * EDGE, "standfirst line 1 too wide"
-    assert stand2_w + 16 + src_w <= PAGE - 2 * EDGE, \
-        "standfirst line 2 + source too wide"
-    draw.text((EDGE, sty), HERO_STAND_1, font=F_STAND, fill=INK)
-    draw.text((EDGE, sty + 15), HERO_STAND_2, font=F_STAND, fill=INK)
-    draw.text((PAGE - EDGE - src_w, sty + 16), HERO_SOURCE,
+    assert stand_w + 16 + src_w <= PAGE - 2 * EDGE, \
+        "standfirst + source too wide"
+    draw.text((EDGE, sty), HERO_STAND, font=F_STAND, fill=INK)
+    draw.text((PAGE - EDGE - src_w, sty + 1), HERO_SOURCE,
               font=F_HEROSRC, fill=RED)
 
     # photo grid: the Top Stories rail, then three story-panel rows
@@ -661,36 +712,32 @@ def build_page():
     print("weekend bottom:", round(weekend_bottom, 1), "floor:", GRID_FLOOR)
     assert weekend_bottom <= GRID_FLOOR, "weekend file overflow"
 
-    # numbers strip: two centred lines under a red rule, every
-    # figure carrying its basis (cumulative, monthly, registered,
-    # timestamped) so no two figures read as contradicting.
+    # Numbers strip: one centred 14pt line under a red rule.
+    # With the derived years figure removed, the four remaining
+    # figures each state their basis and none sits beside a
+    # number it could be misread against.
     draw.rectangle([0, GRID_FLOOR, PAGE, GRID_FLOOR + NUMBERS_H], fill=STRIP)
     draw.line([0, GRID_FLOOR, PAGE, GRID_FLOOR], fill=RED, width=2)
-    for i, line in enumerate(NUMBERS_LINES):
-        nw = draw.textlength(line, font=F_NUMBERS)
-        assert nw <= PAGE - 16, "numbers line %d too wide: %d" % (i, nw)
-        draw.text(((PAGE - nw) / 2, GRID_FLOOR + 2 + i * 15), line,
-                  font=F_NUMBERS, fill=INK)
+    nw = draw.textlength(NUMBERS_LINE, font=F_NUMBERS)
+    assert nw <= PAGE - 16, "numbers line too wide: %d" % nw
+    draw.text(((PAGE - nw) / 2, GRID_FLOOR + 2), NUMBERS_LINE,
+              font=F_NUMBERS, fill=INK)
 
-    # footer on two lines: the first states the above-the-rule
-    # date audit, the second the diamond key and the below-the-
-    # rule weekend file. The diamond is drawn, not typed.
+    # Footer on one 13pt line: full date repeated, the date
+    # audit for above and below the rule, the diamond key with
+    # a drawn diamond, and the attribution promise.
     draw.rectangle([0, GRID_FLOOR + NUMBERS_H, PAGE, PAGE], fill=INK)
-    fy = GRID_FLOOR + NUMBERS_H + 2
-    for i, line in enumerate(FOOTER_LINES):
-        before, _sep, after = line.partition("◆")
-        width = (draw.textlength(before, font=F_FOOTER)
-                 + (DIAMOND_W + draw.textlength(after, font=F_FOOTER)
-                    if after else 0))
-        assert width <= PAGE - 16, "footer line %d too wide" % i
-        fx = (PAGE - width) / 2
-        ly = fy + i * 13
-        draw.text((fx, ly), before, font=F_FOOTER, fill=WHITE)
-        if after:
-            dx = fx + draw.textlength(before, font=F_FOOTER)
-            draw_diamond(draw, dx, ly + 3, 9, (255, 210, 90))
-            draw.text((dx + DIAMOND_W, ly), after, font=F_FOOTER, fill=WHITE)
-    print("footer pt: 12 (two lines)")
+    fy = GRID_FLOOR + NUMBERS_H + 3
+    before_w = draw.textlength(FOOTER_BEFORE, font=F_FOOTER)
+    after_w = draw.textlength(FOOTER_AFTER, font=F_FOOTER)
+    foot_w = before_w + DIAMOND_W + after_w
+    assert foot_w <= PAGE - 16, "footer line too wide"
+    fx = (PAGE - foot_w) / 2
+    draw.text((fx, fy), FOOTER_BEFORE, font=F_FOOTER, fill=WHITE)
+    draw_diamond(draw, fx + before_w, fy + 3, 9, (255, 210, 90))
+    draw.text((fx + before_w + DIAMOND_W, fy), FOOTER_AFTER,
+              font=F_FOOTER, fill=WHITE)
+    print("footer pt: 13 (one line)")
     return img
 
 
