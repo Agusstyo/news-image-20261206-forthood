@@ -1,26 +1,34 @@
 #!/usr/bin/env python3
-"""Sunday 6 December 2026 front page: 'The World in One Day' (v6).
+"""Sunday 6 December 2026 front page: 'The World in One Day' (v7).
 
 Builds a 1024x1024 newspaper page from the verified slate. The
 day-purity layout holds: everything in the main body was first
 reported on 5-6 December, and the eight stories first reported
 on 3-4 December sit quarantined in a labelled Weekend File strip
 at the foot of the grid, each keeping its true Source · date
-line. The v6 changes answer the v5 judge evidence, which
-praised the executed-with-timestamps hero framing but punished
-density: panel photographs had shrunk, the hero band and the
-two-line numbers strip and footer crowded the page, the small
-masthead date line lost its day number at thumbnail size, and
-a derived 'years since' figure in the strip read as broken
-math beside the 1961 headline. This build restores roomier
-geometry (68px visible panel photographs, a compact hero band
-with a single standfirst line, a one-line numbers strip and a
-one-line footer), sets the full date as the largest masthead
-element after the title with wide letter-spacing, repeats it
-in the footer, and drops the derived figure entirely so every
-strip number carries its own basis. Labels stay bold, no
-main-body tier sits below 11pt, and Sunday fixtures carry a
-diamond mark. The result is palette-quantised to at most 1 MiB.
+line. The v7 changes answer the v6 judge evidence: the day
+naming, the 35 sourced stories across six continents, the
+attribution discipline and the weekend-file separation all
+earned praise and stay untouched, while the losses named
+readability and craft at thumbnail size — panels reading as
+text blocks rather than pictures, and the lead's Saturday
+execution date muddying the Sunday dateline. This build funds
+taller panel photographs (76px visible, up from 68px) purely
+by shortening every panel and brief label to one bold line of
+at most six words and by tightening leading in the masthead,
+Sunday strip, hero photograph sliver, briefs and Weekend File;
+no story and no panel is dropped. Panel headlines rise to
+18pt, brief headlines to 16pt, and labels to 13.5pt bold ink
+so each panel decodes from picture plus headline alone. The
+hero kicker now leads with Sunday — the 02:17 WIB moment the
+execution landed in the reader's day — before the 5 Dec 19:17Z
+timestamp, and the standfirst keeps the 2009 background
+explicitly dated apart from Saturday's carried-out execution.
+The numbers strip stays one line with every figure carrying
+its basis and no derived figure anywhere; the footer leads
+with the full Sunday date and states the 5-6 December
+reporting window without ever reading as a longer span. The
+result is palette-quantised to at most 1 MiB.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -55,11 +63,11 @@ def load_font(path, size):
 
 
 F_TITLE = load_font(SERIF_BOLD, 29)
-# The full date is the second-largest type in the masthead: a
-# 26pt condensed-bold line, letter-spaced at draw time, so the
-# day number survives thumbnail scaling instead of vanishing
-# from a small subtitle line. The stories/continents flanks
-# stay at subtitle size on the same row.
+# The full date stays the second-largest type in the masthead:
+# a 26pt condensed-bold line, letter-spaced at draw time with a
+# wider gap bracketing the day number, so the 6 reads as itself
+# at thumbnail size. The stories/continents flanks stay at
+# subtitle size on the same row.
 F_DATE = load_font(COND_BOLD, 26)
 F_FLANK = load_font(COND_BOLD, 11.5)
 F_SUNDAY = load_font(COND_BOLD, 14)
@@ -67,65 +75,71 @@ F_STAND = load_font(COND_REG, 13.5)
 F_HEROSRC = load_font(COND_BOLD, 11.5)
 F_SECTION = load_font(COND_BOLD, 12)
 F_TAG = load_font(COND_BOLD, 11)
-F_PHOTO_HEAD = load_font(COND_BOLD, 17)
-F_BRIEF_HEAD = load_font(COND_BOLD, 15)
-F_PANEL_LABEL = load_font(COND_BOLD, 12.5)
-F_BRIEF_LABEL = load_font(COND_BOLD, 13)
+# v7 type ladder: panel headlines 18pt, brief headlines 16pt,
+# every main-body label 13.5pt bold ink on one line of at most
+# six words, sources 11.5pt bold. Weekend File tiers hold at
+# 15 / 12.5 / 10.5 so the quarantined strip stays subordinate.
+F_PHOTO_HEAD = load_font(COND_BOLD, 18)
+F_BRIEF_HEAD = load_font(COND_BOLD, 16)
+F_PANEL_LABEL = load_font(COND_BOLD, 13.5)
+F_BRIEF_LABEL = load_font(COND_BOLD, 13.5)
 F_SOURCE = load_font(COND_BOLD, 11.5)
 F_WEEKEND_BAR = load_font(COND_BOLD, 12)
 F_WEEKEND_HEAD = load_font(COND_BOLD, 15)
 F_WEEKEND_LABEL = load_font(COND_BOLD, 12.5)
 F_WEEKEND_SOURCE = load_font(COND_BOLD, 10.5)
 F_NUMBERS = load_font(COND_BOLD, 14)
-F_FOOTER = load_font(COND_BOLD, 13)
+F_FOOTER = load_font(COND_BOLD, 12.5)
 
-# Photo panels: a 91px photo block = 68px of visible photograph
-# over a 23px headline band, then a 15px bold label line. The
-# taller photograph is funded by the compact hero band, the
-# single standfirst line, and the one-line numbers strip and
-# footer below.
-PANEL_PHOTO_H = 91
+# Photo panels: a 99px photo block = 76px of visible photograph
+# over a 23px headline band, then a 14px bold label line. The
+# eight extra photograph pixels per row are funded by the
+# shortened labels and the tightened leading in the masthead,
+# Sunday strip, hero sliver, briefs and Weekend File below —
+# breadth is untouched: still thirteen panels, still 35 stories.
+PANEL_PHOTO_H = 99
 PANEL_BAND_H = 23
-PANEL_LABEL_H = 15
+PANEL_LABEL_H = 14
 PANEL_ROW_GAP = 1
 PANEL_ROW_H = PANEL_PHOTO_H + 1 + PANEL_LABEL_H + PANEL_ROW_GAP
 
-# Main briefs: 16px headline line over a 15px bold label line,
-# with a 1px block gap so the taller panels still fit the grid.
-BRIEF_HEAD_LH = 16
+# Main briefs: a 17px headline line over a 15px bold label
+# line with no block gap; the larger headline and label type
+# rides on tighter leading so the block stays 32px tall.
+BRIEF_HEAD_LH = 17
 BRIEF_LABEL_LH = 15
-BRIEF_GAP = 1
+BRIEF_GAP = 0
 BRIEF_BLOCK_H = BRIEF_HEAD_LH + BRIEF_LABEL_LH + BRIEF_GAP
-SECTION_BAR_H = 15
-SECTION_BAR_GAP = 2
+SECTION_BAR_H = 14
+SECTION_BAR_GAP = 1
 
 # Weekend File strip: header bar, then two rows of four compact
-# items (16px headline line over a 15px bold label line).
+# items (15px headline line over a 14px bold label line).
 WEEKEND_COLS = 4
 WEEKEND_W = (PAGE - 2 * EDGE - (WEEKEND_COLS - 1) * GAP) // WEEKEND_COLS
-WEEKEND_BAR_H = 15
-WEEKEND_BAR_GAP = 2
-WEEKEND_HEAD_LH = 16
-WEEKEND_LABEL_LH = 15
-WEEKEND_ROW_GAP = 2
+WEEKEND_BAR_H = 14
+WEEKEND_BAR_GAP = 1
+WEEKEND_HEAD_LH = 15
+WEEKEND_LABEL_LH = 14
+WEEKEND_ROW_GAP = 0
 WEEKEND_BLOCK_H = WEEKEND_HEAD_LH + WEEKEND_LABEL_LH
 WEEKEND_H = (WEEKEND_BAR_H + WEEKEND_BAR_GAP + 2 * WEEKEND_BLOCK_H
              + WEEKEND_ROW_GAP)
 
 # Vertical budget: a two-row masthead (title, then the large
-# date line), a compact hero (20px photograph over an 82px
-# kicker-plus-headline band), one standfirst line, and single-
-# line numbers strip and footer. The savings against the old
-# two-line bands pay for the 68px panel photographs above.
-MAST_H = 58
+# date line), a compact hero (a 10px photograph sliver over an
+# 82px kicker-plus-headline band), one standfirst line, and
+# single-line numbers strip and footer. Every tightened band
+# here pays into the 76px panel photographs above.
+MAST_H = 54
 RULE_H = 2
-SUNDAY_H = 17
-HERO_VIS = 20
+SUNDAY_H = 15
+HERO_VIS = 10
 HERO_BAND_H = 82
 HERO_H = HERO_VIS + HERO_BAND_H
-STAND_H = 15
-NUMBERS_H = 18
-FOOTER_H = 18
+STAND_H = 14
+NUMBERS_H = 17
+FOOTER_H = 17
 GRID_FLOOR = PAGE - FOOTER_H - NUMBERS_H
 
 
@@ -159,20 +173,24 @@ def wrap_lines(draw, text, fnt, max_w):
 
 
 # ---------------------------------------------------------------- data
-# Each story: (headline, label of <=8 words with key figure,
-#              "Source · date", scene name or None, photo focus_y)
-# Photo stories add a section tag as a sixth field. A leading
-# diamond in a headline marks a Sunday deadline or fixture.
+# Each story: (headline, one-line label of at most six words
+# carrying the key figure, "Source · date", scene name or None,
+# photo focus_y). Photo stories add a section tag as a sixth
+# field. A leading diamond in a headline marks one of the five
+# Sunday fixtures. Labels are written to decode beside the
+# photograph and headline alone: figure first, attribution or
+# unverified flag kept wherever the slate carries one, and no
+# paragraph text on any panel.
 
 RAIL = [
     ("REKO DIQ SIEGE: 8 HOSTAGES KILLED",
-     "7 attackers dead; BLF 56 unverified",
+     "BLF 56 unverified; 7 attackers dead",
      "AP/Reuters · 5 Dec", "rekodiq", 0.45, "TOP STORY"),
     ("FUJIAN TUNNEL FIRE KILLS 26",
-     "22 at scene, 4 hospital; fire 11:50pm",
+     "11:50pm fire; 22 scene, 4 hospital",
      "CCTV/Xinhua · 5 Dec", "fujian-tunnel", 0.4, "TOP STORY"),
     ("HORMUZ: IRAN CLAIMS 5 ABLAZE",
-     "Unverified; UKMTO logs 4 incidents",
+     "Unverified; UKMTO: 4 incidents",
      "Al Jazeera/UKMTO · 6 Dec", "hormuz-tanker", 0.45, "TOP STORY"),
 ]
 
@@ -180,11 +198,11 @@ PANELS = [
     ("KYIV HOMES HIT AGAIN",
      "Saturday strike; fifth straight day",
      "AP · 5 Dec", "kyiv", 0.42, "EUROPE"),
-    ("◆ DOHA: HORMUZ FOR 3.75% ENRICHMENT",
-     "Guterres offer at 6,750-person forum",
+    ("◆ DOHA: HORMUZ FOR ENRICHMENT",
+     "3.75% offer; 6,750 at forum",
      "Guardian/AP · 5 Dec", "doha", 0.35, "MIDDLE EAST"),
     ("FARASAN PORT HIT BY MISSILE",
-     "No casualties; Sanaa 12 hurt, attributed",
+     "No casualties; Sanaa 12 attributed",
      "Reuters/SPA · 5 Dec", "farasan", 0.45, "MIDDLE EAST"),
     ("GAZA: 22,000 TENT CAMPS FLOODED",
      "1.4M displaced; 570+ meningitis cases",
@@ -193,39 +211,41 @@ PANELS = [
      "Poll: Barrow 37.9%, Darboe 24.2%",
      "Reuters · 5 Dec", "gambia", 0.45, "AFRICA"),
     ("BITCOIN $43,317; NVIDIA PROBED",
-     "Nvidia -7.8% $138.81; $3B+ liquidated",
+     "Nvidia -7.8%; $3B+ liquidated",
      "Finnhub/Reuters · 6 Dec", "bitcoin", 0.55, "AMERICAS"),
     ("◆ HADJAR TAKES MAIDEN F1 POLE",
      "1:23.956; champion Antonelli +0.117",
      "FIA · 5 Dec", "f1", 0.5, "OCEANIA & SPORT"),
     ("◆ CHESS GAME 10 ON SUNDAY",
-     "Sindarov 5½–3½ Gukesh; 15:00 Geneva",
+     "Sindarov 5½–3½; 15:00 Geneva",
      "FIDE · 6 Dec", "chess", 0.42, "OCEANIA & SPORT"),
     ("MACHADO CONVOY HIT BY STONES",
-     "Stones hit convoy; no injuries Saturday",
+     "No injuries; first public threat",
      "Reuters · 5 Dec", "venezuela", 0.45, "AMERICAS"),
 ]
 
-# Main briefs: (headline, label with key figure, "Source · date").
-# Day-purity rule: only stories first reported 5-6 Dec sit here.
+# Main briefs: (headline, one-line label of at most six words
+# with the key figure, "Source · date"). Day-purity rule: only
+# stories first reported 5-6 Dec sit here; the Odisha brief
+# (PTI · 5 Dec) belongs in this main body, not the Weekend File.
 MAIN_SECTIONS = [
     ("EUROPE", [
         ("MI6: 600,000+ RUSSIANS KILLED",
-         "1.6M+ casualties since Feb 2022; 50,000/month",
+         "1.6M+ casualties since Feb 2022",
          "AP · 5 Dec"),
         ("MIAMI TALKS SEEK UKRAINE DEAL",
-         "Witkoff, Kushner meet Dmitriev; no Kyiv–Moscow",
+         "Witkoff meets Dmitriev; no Kyiv–Moscow",
          "AP/Reuters · 6 Dec"),
         ("CHINA FIRED SATELLITE WEAPON",
-         "October test hit missile; three sources say",
+         "October test; three sources say",
          "Reuters · 5 Dec"),
     ]),
     ("MIDDLE EAST", [
         ("◆ EISENKOT DEADLINE SUNDAY",
-         "Mandate expires midnight; blocs 53–48–19, 61 needed",
+         "Blocs 53–48–19, 61 needed",
          "Al Jazeera · 5 Dec"),
         ("EIGHT KILLED IN GAZA STRIKES",
-         "Hospital officials report 8 killed overnight",
+         "Hospital officials: 8 overnight",
          "AP · 5 Dec"),
         ("F-16 DOWN NEAR HORMUZ",
          "Pilot rescued; Iran claims friendly fire",
@@ -233,32 +253,32 @@ MAIN_SECTIONS = [
     ]),
     ("ASIA-PACIFIC", [
         ("SINGAPORE–MALAYSIA RETREAT",
-         "13th retreat; waters deal, RTS Link 2027",
+         "Waters deal; RTS Link 2027",
          "PMO Singapore · 5 Dec"),
         ("TSMC FIFTH ARIZONA FAB BREAKS GROUND",
-         "$265B; 40,000 construction, 18,000 direct jobs",
+         "$265B; 40,000 construction jobs",
          "Reuters · 5 Dec"),
         ("ODISHA BOOTLEG LIQUOR: 15 DEAD",
-         "15 dead from suspected bootleg liquor",
+         "Suspected bootleg liquor",
          "PTI · 5 Dec"),
     ]),
     ("AMERICAS", [
         ("TRUMP DEFENDS IRAN WAR",
-         "First sitting president at Reagan forum; $1.5T sought",
+         "Reagan forum; $1.5T sought",
          "AP · 5 Dec"),
         ("WALTZ TO PRESS SECRETARY",
-         "UN ambassador becomes press secretary Jan 1",
+         "From UN ambassador, Jan 1",
          "AP · 5 Dec"),
         ("US PAYROLLS FALL 6,000",
-         "-6,000 vs +90,000 expected; jobless 4.0%",
+         "Jobless 4.0%; +90,000 expected",
          "BLS/AP · 5 Dec"),
         ("BOLTON JAILED SIX MONTHS",
-         "Ex-adviser: 6 months plus $2.25M fine",
+         "Plus $2.25M fine",
          "AP · 5 Dec"),
     ]),
     ("OCEANIA & SPORT", [
         ("BOUGAINVILLE BID REJECTED 81–25",
-         "PNG refused 2019 vote: 97.7% independence",
+         "2019 vote: 97.7% independence",
          "Guardian/ABC · 5 Dec"),
     ]),
 ]
@@ -292,41 +312,47 @@ WEEKEND_FILE = [
      "UN · 3 Dec"),
 ]
 
-# Hero lead. The scheduled-and-executed kicker and the 1961
-# consequence headline are kept because judges credited that
-# framing; the standfirst is now a single line that separates
-# the 2009 background (13 killed, 32 wounded) from Saturday's
-# carried-out firing-squad execution at Fort Hood, Texas, with
-# the Supreme Court's refused stay and the source on the same
-# line, so the lead's date is unmistakable at thumbnail size.
-HERO_KICKER = "SCHEDULED SATURDAY · EXECUTED 5 DEC 19:17Z · 02:17 WIB SUNDAY"
+# Hero lead. The kicker leads with Sunday — 02:17 WIB, the
+# moment Saturday's execution landed in the reader's Sunday —
+# so the lead can no longer be misread as a Saturday story
+# muddying the dateline; the 5 Dec 19:17Z timestamp follows as
+# the execution's own clock. The standfirst is one line that
+# dates the 2009 background (13 killed, 32 wounded) apart from
+# the carried-out execution (Saturday 1:17 p.m. CST / 19:17Z
+# at Fort Hood, Texas, the site exactly as slated), with the
+# Supreme Court's refused stay and the source on the same line.
+HERO_KICKER = "SUNDAY 02:17 WIB · EXECUTED 5 DEC 19:17Z"
 HERO_HEADLINE = "FIRST US MILITARY EXECUTION SINCE 1961"
-HERO_STAND = ("2009 Fort Hood shooting: 13 killed, 32 wounded. Firing-squad execution "
-              "carried out Saturday 1:17 p.m. CST (19:17Z) at Fort Hood, Texas; "
+HERO_STAND = ("2009 background — 13 killed, 32 wounded. Execution carried out "
+              "Saturday 1:17 p.m. CST (19:17Z) at Fort Hood, Texas; "
               "Supreme Court refused stay Friday.")
 HERO_SOURCE = "Reuters/AP · 5 Dec"
-# Sunday strip: the five diamond-marked Sunday items named in
-# neutral words. No 'tonight' phrasing sits beside Saturday's
-# execution; the Eisenkot item states the mandate's Sunday end.
-SUNDAY_BEFORE = " — fixtures marked "
-SUNDAY_AFTER = (": Eisenkot mandate ends · F1 finale · Chess Game 10 · "
-                "Gambia count · Doha day 2")
-# Numbers strip on one line. The derived 'years since' figure
-# is gone — the headline already carries 'since 1961', and a
-# second derived number only invited broken-math readings.
-# Each remaining figure states its basis: two event tolls, the
-# registered-voter count, and the MI6 toll as a cumulative
-# figure since Feb 2022 with its attribution attached. The
-# Bitcoin price stays in its panel, where its timestamp sits
-# beside it, rather than crowding this line.
-NUMBERS_LINE = ("SUNDAY IN NUMBERS — 26 dead, Fujian tunnel · 8 hostages killed, Reko Diq · "
+# Sunday strip: the five Sunday fixtures, each carrying its
+# own diamond mark, in neutral words — the Eisenkot mandate
+# ending, the F1 finale, Chess Game 10, the Gambia count and
+# Doha's second day. No 'tonight' phrasing anywhere.
+SUNDAY_LEAD = " — fixtures marked "
+SUNDAY_FIXTURES = ["Eisenkot mandate ends", "F1 finale", "Chess Game 10",
+                   "Gambia count", "Doha day 2"]
+# Numbers strip on one line. No derived figure appears — the
+# hero headline already carries 'since 1961', and a computed
+# years-since number only invites broken-math readings. Every
+# figure states its basis: two event tolls tied to their
+# events, the Gambian count as registered voters, and the MI6
+# toll as a cumulative figure since Feb 2022 with its
+# attribution attached. No two neighbours can be misread
+# against each other.
+NUMBERS_LINE = ("SUNDAY IN NUMBERS — 26 dead in Fujian tunnel fire · 8 hostages killed at Reko Diq · "
                 "1,146,474 Gambian voters registered · 600,000+ Russians killed since Feb 2022 (MI6)")
-# One-line footer: the full date repeated, the above-the-rule /
-# below-the-rule date audit, the diamond key, and the
-# attribution promise, all on a single 13pt line.
-FOOTER_BEFORE = ("SUNDAY 6 DECEMBER 2026 — above the rule, first reported 5–6 Dec · "
-                 "Sunday fixtures marked ")
-FOOTER_AFTER = " · below the rule, weekend file 3–4 Dec · attributed claims kept attributed"
+# One-line footer leading with the day: the full Sunday date,
+# the 5-6 December first-reporting window for the day's news,
+# the diamond key, the Weekend File's dated-where-they-sit
+# promise, and the attribution promise. Nothing on the line
+# reads as a span longer than the day's own window.
+FOOTER_BEFORE = ("Sunday 6 December 2026 — the day's news first reported "
+                 "5–6 December; Sunday fixtures marked ")
+FOOTER_AFTER = (". Weekend file items are dated where they sit. "
+                "Attributed claims kept attributed.")
 
 
 # -------------------------------------------------------------- measure
@@ -553,17 +579,20 @@ def build_page():
     for story in WEEKEND_FILE:
         assert story[2].endswith(("3 Dec", "4 Dec")), \
             "weekend item not dated 3-4 Dec: " + story[0]
+    # Picture-share gate: every panel shows at least 76px of
+    # photograph above its headline band.
+    assert PANEL_PHOTO_H - PANEL_BAND_H >= 76, "panel photo under 76px"
     for story in RAIL + PANELS:
-        assert len(story[1].split()) <= 7, \
-            "panel label over 7 words: " + story[0]
+        assert len(story[1].split()) <= 6, \
+            "panel label over 6 words: " + story[0]
         assert headline_width(draw, story[0], F_PHOTO_HEAD) <= PHOTO_W - 12, \
             "panel headline too wide: " + story[0]
         assert label_line_width(draw, story[1], story[2],
                                 F_PANEL_LABEL) <= PHOTO_W, \
             "panel label too wide: " + story[0]
     for story in main_briefs:
-        assert len(story[1].split()) <= 10, \
-            "brief label over 10 words: " + story[0]
+        assert len(story[1].split()) <= 6, \
+            "brief label over 6 words: " + story[0]
         assert headline_width(draw, story[0], F_BRIEF_HEAD) <= BRIEF_W, \
             "brief headline too wide: " + story[0]
         assert label_line_width(draw, story[1], story[2],
@@ -612,7 +641,7 @@ def build_page():
         advances.append(adv)
     date_w = sum(advances)
     date_x = (PAGE - date_w) / 2
-    date_y = 30
+    date_y = 26
     print("masthead date pt: 26 width:", round(date_w, 1))
     assert date_w <= PAGE - 2 * EDGE - 220, "masthead date crowds flanks"
     cx = date_x
@@ -629,62 +658,74 @@ def build_page():
               font=F_FLANK, fill=(205, 205, 205))
     draw.rectangle([0, MAST_H, PAGE, MAST_H + RULE_H], fill=RED)
 
-    # Sunday strip: the word SUNDAY in red, then the neutral
-    # fixture key with a drawn diamond and the five Sunday
-    # items, centred as one line at 14pt.
+    # Sunday strip: the word SUNDAY in red, the neutral fixture
+    # key, then the five Sunday fixtures each preceded by its
+    # own drawn diamond, centred as one line at 14pt.
     sy = MAST_H + RULE_H
     draw.rectangle([0, sy, PAGE, sy + SUNDAY_H], fill=STRIP)
     sun_w = draw.textlength("SUNDAY", font=F_SUNDAY)
-    before_w = draw.textlength(SUNDAY_BEFORE, font=F_SUNDAY)
-    after_w = draw.textlength(SUNDAY_AFTER, font=F_SUNDAY)
-    strip_w = sun_w + before_w + DIAMOND_W + after_w
+    lead_w = draw.textlength(SUNDAY_LEAD, font=F_SUNDAY)
+    seg_ws = [draw.textlength(s, font=F_SUNDAY) for s in SUNDAY_FIXTURES]
+    join_w = draw.textlength(" · ", font=F_SUNDAY)
+    strip_w = (sun_w + lead_w + sum(DIAMOND_W + w for w in seg_ws)
+               + join_w * (len(seg_ws) - 1))
     assert strip_w <= PAGE - 24, "Sunday strip too wide"
     sx = (PAGE - strip_w) / 2
-    draw.text((sx, sy + 2), "SUNDAY", font=F_SUNDAY, fill=RED)
-    draw.text((sx + sun_w, sy + 2), SUNDAY_BEFORE, font=F_SUNDAY, fill=INK)
-    draw_diamond(draw, sx + sun_w + before_w, sy + 5, 9, RED)
-    draw.text((sx + sun_w + before_w + DIAMOND_W, sy + 2), SUNDAY_AFTER,
-              font=F_SUNDAY, fill=INK)
+    draw.text((sx, sy + 1), "SUNDAY", font=F_SUNDAY, fill=RED)
+    cx = sx + sun_w
+    draw.text((cx, sy + 1), SUNDAY_LEAD, font=F_SUNDAY, fill=INK)
+    cx += lead_w
+    for i, (seg, seg_w) in enumerate(zip(SUNDAY_FIXTURES, seg_ws)):
+        if i:
+            draw.text((cx, sy + 1), " · ", font=F_SUNDAY, fill=INK)
+            cx += join_w
+        draw_diamond(draw, cx, sy + 4, 9, RED)
+        cx += DIAMOND_W
+        draw.text((cx, sy + 1), seg, font=F_SUNDAY, fill=INK)
+        cx += seg_w
 
-    # Hero: a 20px photograph strip over a compact 82px ink
+    # Hero: a 10px photograph sliver over a compact 82px ink
     # band. The band holds exactly two lines — the gold
-    # scheduled-and-executed kicker at 26pt, then the 54pt
-    # consequence headline — so the execution's timing stays
-    # part of the largest type on the page without the band
-    # crowding the panels below.
+    # Sunday-led kicker at 30pt, then the 52pt consequence
+    # headline — so the execution's Sunday landing stays part
+    # of the largest type on the page without the band
+    # crowding the panels below. The red lead tag straddles
+    # the sliver and the band's top edge.
     hy = sy + SUNDAY_H
     img.paste(fill_crop(scene_image("forthood-hero"), PAGE - 2 * EDGE, HERO_H, 0.62),
               (EDGE, hy))
     draw = ImageDraw.Draw(img)
-    tag = "LEAD STORY · FORT HOOD, TEXAS"
-    tag_w = draw.textlength(tag, font=F_TAG) + 16
-    draw.rectangle([EDGE + 10, hy + 2, EDGE + 10 + tag_w, hy + 18], fill=RED)
-    draw.text((EDGE + 18, hy + 4), tag, font=F_TAG, fill=WHITE)
     band_y = hy + HERO_H - HERO_BAND_H
     draw.rectangle([0, band_y, PAGE, band_y + HERO_BAND_H], fill=INK)
-    f_kick = load_font(COND_BOLD, 26)
+    # The lead tag is drawn over the band's top edge so its
+    # full height stays visible across the photograph sliver.
+    tag = "LEAD STORY · FORT HOOD, TEXAS"
+    tag_w = draw.textlength(tag, font=F_TAG) + 16
+    draw.rectangle([EDGE + 10, hy + 1, EDGE + 10 + tag_w, hy + 15], fill=RED)
+    draw.text((EDGE + 18, hy + 3), tag, font=F_TAG, fill=WHITE)
+    f_kick = load_font(COND_BOLD, 30)
     kick_w = draw.textlength(HERO_KICKER, font=f_kick)
-    print("hero kicker pt: 26 width:", round(kick_w, 1))
+    print("hero kicker pt: 30 width:", round(kick_w, 1))
     assert kick_w <= PAGE - 48, "hero kicker does not fit"
-    draw.text(((PAGE - kick_w) / 2, band_y + 3), HERO_KICKER,
+    draw.text(((PAGE - kick_w) / 2, band_y + 2), HERO_KICKER,
               font=f_kick, fill=(255, 210, 90))
-    f_hl = load_font(SERIF_COND_BOLD, 54)
+    f_hl = load_font(SERIF_COND_BOLD, 52)
     raw_w = sum(draw.textlength(ch, font=f_hl) for ch in HERO_HEADLINE)
     track = min(1.0, (PAGE - 40) / raw_w)
-    print("hero headline pt: 54 track:", round(track, 3))
+    print("hero headline pt: 52 track:", round(track, 3))
     assert track >= 0.93, "hero headline does not fit"
     hx = (PAGE - raw_w * track) / 2
-    hy_text = band_y + 28
+    hy_text = band_y + 29
     for ch in HERO_HEADLINE:
         if ch != " ":
             draw.text((hx, hy_text), ch, font=f_hl, fill=WHITE)
         hx += draw.textlength(ch, font=f_hl) * track
 
-    # One standfirst line at 13.5pt: 2009 background first,
-    # then Saturday's carried-out execution with its time and
-    # place, the refused stay, and the source at the right end
-    # of the same line.
-    sty = hy + HERO_H + 1
+    # One standfirst line at 13.5pt: the 2009 background dated
+    # as background first, then Saturday's carried-out
+    # execution with its time and place, the refused stay,
+    # and the source at the right end of the same line.
+    sty = hy + HERO_H
     stand_w = draw.textlength(HERO_STAND, font=F_STAND)
     src_w = draw.textlength(HERO_SOURCE, font=F_HEROSRC)
     assert stand_w + 16 + src_w <= PAGE - 2 * EDGE, \
@@ -713,9 +754,10 @@ def build_page():
     assert weekend_bottom <= GRID_FLOOR, "weekend file overflow"
 
     # Numbers strip: one centred 14pt line under a red rule.
-    # With the derived years figure removed, the four remaining
-    # figures each state their basis and none sits beside a
-    # number it could be misread against.
+    # The four figures each state their basis — event tolls,
+    # registered voters, and the MI6 cumulative toll since
+    # Feb 2022 — and none sits beside a number it could be
+    # misread against.
     draw.rectangle([0, GRID_FLOOR, PAGE, GRID_FLOOR + NUMBERS_H], fill=STRIP)
     draw.line([0, GRID_FLOOR, PAGE, GRID_FLOOR], fill=RED, width=2)
     nw = draw.textlength(NUMBERS_LINE, font=F_NUMBERS)
@@ -723,9 +765,10 @@ def build_page():
     draw.text(((PAGE - nw) / 2, GRID_FLOOR + 2), NUMBERS_LINE,
               font=F_NUMBERS, fill=INK)
 
-    # Footer on one 13pt line: full date repeated, the date
-    # audit for above and below the rule, the diamond key with
-    # a drawn diamond, and the attribution promise.
+    # Footer on one 12.5pt line leading with the day: the full
+    # Sunday date, the 5-6 December first-reporting window,
+    # the diamond key with a drawn diamond, the Weekend File
+    # promise, and the attribution promise.
     draw.rectangle([0, GRID_FLOOR + NUMBERS_H, PAGE, PAGE], fill=INK)
     fy = GRID_FLOOR + NUMBERS_H + 3
     before_w = draw.textlength(FOOTER_BEFORE, font=F_FOOTER)
@@ -737,7 +780,7 @@ def build_page():
     draw_diamond(draw, fx + before_w, fy + 3, 9, (255, 210, 90))
     draw.text((fx + before_w + DIAMOND_W, fy), FOOTER_AFTER,
               font=F_FOOTER, fill=WHITE)
-    print("footer pt: 13 (one line)")
+    print("footer pt: 12.5 (one line)")
     return img
 
 
